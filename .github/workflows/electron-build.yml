@@ -1,0 +1,59 @@
+name: Electron Cloud Build
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: MongoDB project ID
+        required: true
+      project_name:
+        description: File-safe project name (no spaces)
+        required: true
+      callback_url:
+        description: Full callback URL for build completion
+        required: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout (gets pushed Electron files)
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build .exe
+        run: npx electron-builder --win --publish=never
+
+      - name: Upload artifact to workflow run
+        uses: actions/upload-artifact@v4
+        with:
+          name: electron-build-${{ inputs.project_name }}
+          path: dist/*.exe
+          retention-days: 1
+
+      - name: Notify conversion-service (success)
+        if: success()
+        shell: bash
+        run: |
+          # Get the run ID for artifact download
+          RUN_ID=${{ github.run_id }}
+          curl -f -X POST "${{ inputs.callback_url }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"projectId\":\"${{ inputs.project_id }}\",\"runId\":${RUN_ID},\"success\":true,\"errorMessage\":null}"
+
+      - name: Notify conversion-service (failure)
+        if: failure()
+        shell: bash
+        run: |
+          RUN_ID=${{ github.run_id }}
+          curl -X POST "${{ inputs.callback_url }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"projectId\":\"${{ inputs.project_id }}\",\"runId\":${RUN_ID},\"success\":false,\"errorMessage\":\"Build failed\"}"
