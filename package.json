@@ -1,0 +1,23 @@
+{
+  "name": "my-tetsing-app",
+  "version": "1.0.0",
+  "description": "Desktop app for wiki app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish=never"
+  },
+  "devDependencies": {
+    "electron": "^38.2.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.my-tetsing-app.app",
+    "productName": "wiki app",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "config.js"],
+    "win": { "target": "nsis" },
+    "mac": { "category": "public.app-category.utilities" },
+    "linux": { "target": "AppImage" }
+  }
+}
